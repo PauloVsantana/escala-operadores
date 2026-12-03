@@ -1,5 +1,7 @@
 # Escala de operadores
 
+![Capa do projeto](docs/capa.png)
+
 Gerador de escala mensal para equipes de suporte e administrativo que trabalham aos domingos e feriados, feito em **Flask + SQLite**.
 
 ## O que ele resolve
