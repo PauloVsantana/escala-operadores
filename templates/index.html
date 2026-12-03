@@ -1,0 +1,403 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-sm p-6 mb-8">
+  <form id="filtro" method="POST" class="flex flex-wrap items-end gap-4">
+    <div class="flex-1 min-w-[120px]">
+      <label class="block text-sm font-medium text-gray-700 mb-2">Ano</label>
+      <input type="number" 
+             name="ano" 
+             id="ano" 
+             value="{{ ano }}" 
+             min="2020" 
+             max="2100"
+             class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent">
+    </div>
+    
+    <div class="flex-1 min-w-[120px]">
+      <label class="block text-sm font-medium text-gray-700 mb-2">Mês</label>
+      <input type="number" 
+             name="mes" 
+             id="mes" 
+             value="{{ mes }}" 
+             min="1" 
+             max="12"
+             class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent">
+    </div>
+    
+    <button type="submit" 
+            class="px-6 py-2.5 bg-primary-500 hover:bg-primary-600 text-white font-medium rounded-lg transition-colors">
+      Gerar Escala
+    </button>
+    
+    <button type="submit" 
+            formaction="{{ url_for('exportar_csv') }}" 
+            formmethod="POST"
+            class="px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium rounded-lg transition-colors">
+      📥 Exportar CSV
+    </button>
+  </form>
+</div>
+
+<div class="bg-white rounded-2xl shadow-sm p-6 mb-8">
+  <div class="flex justify-between items-center mb-6">
+    <div>
+      <h2 class="text-2xl font-bold text-gray-900">Feriados do Mês</h2>
+      <p class="text-sm text-gray-500 mt-1">Gerenciar feriados nacionais, internacionais e locais</p>
+    </div>
+    <button onclick="document.getElementById('modalFeriadoAdd').classList.remove('hidden')"
+            class="px-4 py-2 bg-accent-500 hover:bg-accent-600 text-white font-medium rounded-lg transition-colors">
+      ➕ Adicionar Feriado
+    </button>
+  </div>
+
+  <div class="grid md:grid-cols-3 gap-6">
+    <div class="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-5 border border-green-200">
+      <div class="flex items-center gap-2 mb-4">
+        <span class="text-2xl">🇧🇷</span>
+        <h3 class="font-semibold text-gray-900">Nacionais</h3>
+      </div>
+      {% if nacionais %}
+        <div class="space-y-2">
+          {% for n in nacionais %}
+            <div class="bg-white rounded-lg p-3 text-sm">
+              <span class="font-medium text-gray-900">{{ n.data[8:10] }}/{{ n.data[5:7] }}</span>
+              <p class="text-gray-600 mt-1">{{ n.nome }}</p>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-gray-500 text-sm">Nenhum neste mês</p>
+      {% endif %}
+    </div>
+
+    <div class="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-xl p-5 border border-blue-200">
+      <div class="flex items-center gap-2 mb-4">
+        <span class="text-2xl">🌍</span>
+        <h3 class="font-semibold text-gray-900">Internacionais</h3>
+      </div>
+      {% if internacionais %}
+        <div class="space-y-2">
+          {% for i in internacionais %}
+            <div class="bg-white rounded-lg p-3 text-sm">
+              <span class="font-medium text-gray-900">{{ i.data[8:10] }}/{{ i.data[5:7] }}</span>
+              <p class="text-gray-600 mt-1">{{ i.nome }}</p>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-gray-500 text-sm">Nenhum neste mês</p>
+      {% endif %}
+    </div>
+
+    <div class="bg-gradient-to-br from-amber-50 to-orange-50 rounded-xl p-5 border border-amber-200">
+      <div class="flex items-center gap-2 mb-4">
+        <span class="text-2xl">📍</span>
+        <h3 class="font-semibold text-gray-900">Locais</h3>
+      </div>
+      {% if feriados_extra %}
+        <div class="space-y-2">
+          {% for e in feriados_extra %}
+            <div class="bg-white rounded-lg p-3 text-sm">
+              <div class="flex justify-between items-start mb-1">
+                <span class="font-medium text-gray-900">{{ e.data[8:10] }}/{{ e.data[5:7] }}</span>
+                <span class="px-2 py-0.5 bg-amber-100 text-amber-700 text-xs rounded-full uppercase">{{ e.escopo }}</span>
+              </div>
+              <p class="text-gray-600 mb-2">{{ e.nome }}</p>
+              <div class="flex gap-1">
+                <button onclick="document.getElementById('modalFeriadoEdit{{ e.id }}').classList.remove('hidden')"
+                        class="text-xs px-2 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 transition-colors">
+                  Editar
+                </button>
+                <form method="POST" action="{{ url_for('excluir_feriado', fid=e.id) }}" onsubmit="return confirm('Excluir feriado?')" class="inline">
+                  <button class="text-xs px-2 py-1 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors">
+                    Excluir
+                  </button>
+                </form>
+              </div>
+            </div>
+            
+            <div id="modalFeriadoEdit{{ e.id }}" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+              <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
+                <form method="POST" action="{{ url_for('atualizar_feriado', fid=e.id) }}">
+                  <h3 class="text-xl font-bold text-gray-900 mb-4">Editar Feriado</h3>
+                  
+                  <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Data</label>
+                    <input type="date" name="data" value="{{ e.data }}" 
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500" required>
+                  </div>
+                  
+                  <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nome</label>
+                    <input name="nome" value="{{ e.nome }}" 
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500" required>
+                  </div>
+                  
+                  <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Escopo</label>
+                    <select name="escopo" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500" required>
+                      <option value="municipal" {% if e.escopo=='municipal' %}selected{% endif %}>Municipal</option>
+                      <option value="estadual" {% if e.escopo=='estadual' %}selected{% endif %}>Estadual</option>
+                    </select>
+                  </div>
+                  
+                  <div class="flex gap-3">
+                    <button type="submit" class="flex-1 bg-primary-500 hover:bg-primary-600 text-white font-medium py-2 rounded-lg">
+                      Salvar
+                    </button>
+                    <button type="button" onclick="document.getElementById('modalFeriadoEdit{{ e.id }}').classList.add('hidden')"
+                            class="px-6 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2 rounded-lg">
+                      Cancelar
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-gray-500 text-sm">Nenhum cadastrado</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="grid lg:grid-cols-2 gap-8 mb-8">
+  <div class="bg-white rounded-2xl shadow-sm p-6 card-hover">
+    <div class="flex items-center gap-3 mb-6">
+      <div class="w-12 h-12 bg-primary-100 rounded-xl flex items-center justify-center text-2xl">
+        📅
+      </div>
+      <div>
+        <h2 class="text-2xl font-bold text-gray-900">Domingos do Mês</h2>
+        <p class="text-sm text-gray-500">Operadores escalados por departamento</p>
+      </div>
+    </div>
+
+    <div class="space-y-4">
+      {% if domingos_agrupados %}
+        {% for domingo in domingos_agrupados %}
+          <div class="bg-gray-50 rounded-xl p-5 border border-gray-200">
+            <div class="flex items-start gap-4">
+              <div class="flex-shrink-0 w-20 text-center">
+                <div class="text-2xl font-bold text-primary-600">{{ domingo.data.strftime('%d/%m') }}</div>
+                <div class="text-xs text-gray-500">{{ domingo.data.strftime('%Y') }}</div>
+              </div>
+              
+              <div class="flex-1 space-y-4">
+                {% for dep in domingo.departamentos %}
+                  <div>
+                    <div class="mb-2">
+                      <span class="inline-flex items-center px-3 py-1 bg-gradient-to-r {% if dep.nome == 'Administrativo' %}from-blue-500 to-blue-600{% else %}from-green-500 to-green-600{% endif %} text-white text-sm font-semibold rounded-full">
+                        {{ dep.nome|upper }}
+                      </span>
+                    </div>
+                    
+                    {% if dep.operadores %}
+                      <div class="flex flex-wrap gap-2">
+                        {% for nome, turno in dep.operadores %}
+                          <span class="inline-flex items-center px-3 py-1.5 bg-white border border-gray-300 text-gray-700 text-sm rounded-lg">
+                            {{ nome }}{% if turno %} — {{ turno }}{% endif %}
+                          </span>
+                        {% endfor %}
+                      </div>
+                    {% else %}
+                      <span class="text-gray-400 text-sm italic">Nenhum operador escalado</span>
+                    {% endif %}
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="text-center py-8 text-gray-500">
+          <p>Nenhum domingo neste mês</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl shadow-sm p-6 card-hover">
+    <div class="flex items-center gap-3 mb-6">
+      <div class="w-12 h-12 bg-accent-100 rounded-xl flex items-center justify-center text-2xl">
+        🏖️
+      </div>
+      <div>
+        <h2 class="text-2xl font-bold text-gray-900">Folgas Compensatórias</h2>
+        <p class="text-sm text-gray-500">Dias de folga por operador</p>
+      </div>
+    </div>
+
+    <div class="space-y-3">
+      {% if folgas_rows %}
+        {% for row in folgas_rows %}
+          <div class="bg-gradient-to-r from-gray-50 to-gray-100 rounded-lg p-4 border border-gray-200">
+            <div class="font-semibold text-gray-900 mb-2">{{ row.nome }}</div>
+            <div class="text-sm text-gray-600">{% if row.dias %}{{ row.dias }}{% else %}Sem folgas compensatórias{% endif %}</div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="text-gray-500 text-center py-8">Nenhuma folga calculada</p>
+      {% endif %}
+    </div>
+
+    <div class="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+      <p class="text-xs text-blue-800">
+        <strong>Regras:</strong> Suporte: 2 operadores por turno • Administrativo: 1 operador por turno • Primeiros 4 domingos: apenas operadores fixos • 5º domingo (quando houver): operadores não-fixos trabalham
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- Modal completo para adicionar feriado com seleção de operadores -->
+<div id="modalFeriadoAdd" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto">
+    <form method="POST" action="{{ url_for('adicionar_feriado') }}" id="formAddFeriado">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-12 h-12 bg-accent-100 rounded-xl flex items-center justify-center text-2xl">
+          📅
+        </div>
+        <div>
+          <h3 class="text-xl font-bold text-gray-900">Adicionar Feriado</h3>
+          <p class="text-sm text-gray-500">Cadastrar novo feriado e escalar operadores</p>
+        </div>
+      </div>
+      
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-2">Data</label>
+        <input type="date" name="data" 
+               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500" required>
+      </div>
+      
+      <div class="mb-4">
+        <label class="block text-sm font-medium text-gray-700 mb-2">Nome do Feriado</label>
+        <input name="nome" 
+               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500" 
+               placeholder="Ex: Dia do Município" required>
+      </div>
+      
+      <div class="mb-6">
+        <label class="block text-sm font-medium text-gray-700 mb-2">Escopo</label>
+        <select name="escopo" 
+                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500" required>
+          <option value="municipal">Municipal</option>
+          <option value="estadual">Estadual</option>
+        </select>
+      </div>
+
+      <!-- Seção de seleção de operadores com checkboxes e turnos -->
+      <div class="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+        <h4 class="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+          <span class="text-xl">👥</span>
+          Operadores que trabalharão neste feriado
+        </h4>
+        <p class="text-xs text-gray-600 mb-4">Selecione os operadores e seus turnos. O sistema atribuirá automaticamente um dia de folga compensatória.</p>
+        
+        {% if operadores %}
+          <div class="space-y-3 max-h-64 overflow-y-auto">
+            {% for op in operadores %}
+              <div class="bg-white rounded-lg p-3 border border-gray-200">
+                <div class="flex items-start gap-3">
+                  <input type="checkbox" 
+                         id="op_{{ op.id }}" 
+                         class="mt-1 w-4 h-4 text-primary-500 border-gray-300 rounded focus:ring-primary-500 operador-checkbox"
+                         data-operador-id="{{ op.id }}"
+                         onchange="toggleTurnoSelect(this, 'turno_{{ op.id }}')">
+                  
+                  <div class="flex-1">
+                    <label for="op_{{ op.id }}" class="font-medium text-gray-900 cursor-pointer">
+                      {{ op.nome }}
+                    </label>
+                    <span class="ml-2 px-2 py-0.5 bg-gray-100 text-gray-600 text-xs rounded-full">
+                      {{ op.departamento|capitalize }}
+                    </span>
+                    
+                    <select id="turno_{{ op.id }}" 
+                            class="mt-2 w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 turno-select"
+                            disabled>
+                      <option value="">Selecione o turno...</option>
+                      <option value="manha">Manhã (08:00–14:00)</option>
+                      <option value="intermediario">Intermediário (10:00–16:00)</option>
+                      {% if op.departamento == 'administrativo' %}
+                        <option value="intermediario2">Intermediário 2 (14:00–20:00)</option>
+                      {% endif %}
+                      <option value="noite">Noite (16:00–22:00)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="text-gray-500 text-sm">Nenhum operador cadastrado</p>
+        {% endif %}
+      </div>
+      
+      <div class="flex gap-3">
+        <button type="submit" 
+                class="flex-1 bg-primary-500 hover:bg-primary-600 text-white font-medium py-3 rounded-lg transition-colors">
+          Adicionar Feriado
+        </button>
+        <button type="button" 
+                onclick="document.getElementById('modalFeriadoAdd').classList.add('hidden')"
+                class="px-6 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-3 rounded-lg transition-colors">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const formFiltro = document.getElementById('filtro');
+  const ano = document.getElementById('ano');
+  const mes = document.getElementById('mes');
+  
+  function submitLater() {
+    if (formFiltro.dataset.lock) return;
+    formFiltro.dataset.lock = "1";
+    setTimeout(() => formFiltro.submit(), 120);
+  }
+  
+  ano.addEventListener('change', submitLater);
+  mes.addEventListener('change', submitLater);
+
+  function toggleTurnoSelect(checkbox, selectId) {
+    const select = document.getElementById(selectId);
+    if (checkbox.checked) {
+      select.disabled = false;
+      select.required = true;
+    } else {
+      select.disabled = true;
+      select.required = false;
+      select.value = "";
+    }
+  }
+
+  document.getElementById('formAddFeriado').addEventListener('submit', function(e) {
+    const existingInputs = this.querySelectorAll('input[name="operadores[]"]');
+    existingInputs.forEach(input => input.remove());
+    
+    const checkboxes = document.querySelectorAll('.operador-checkbox:checked');
+    
+    checkboxes.forEach(checkbox => {
+      const operadorId = checkbox.dataset.operadorId;
+      const turnoSelect = document.getElementById('turno_' + operadorId);
+      const turno = turnoSelect.value;
+      
+      if (turno) {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'operadores[]';
+        input.value = operadorId + ':' + turno;
+        this.appendChild(input);
+      }
+    });
+  });
+</script>
+{% endblock %}

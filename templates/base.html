@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <title>Escala de Operadores</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+            },
+            accent: {
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .gradient-bg { background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%); }
+    .card-hover { transition: all 0.3s ease; }
+    .card-hover:hover { transform: translateY(-2px); box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1); }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body class="bg-gray-50">
+  <nav class="gradient-bg shadow-lg mb-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-16">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-white rounded-lg flex items-center justify-center text-2xl">
+            📞
+          </div>
+          <div>
+            <h1 class="text-white font-bold text-xl">Escala NOC</h1>
+            <p class="text-blue-100 text-xs">Sistema de Escalas</p>
+          </div>
+        </div>
+        
+        <div class="flex items-center gap-2">
+          <a href="{{ url_for('index') }}" 
+             class="px-4 py-2 text-white hover:bg-white/20 rounded-lg transition-colors text-sm font-medium">
+            Início
+          </a>
+          <a href="{{ url_for('operadores') }}" 
+             class="protected-link px-4 py-2 text-white hover:bg-white/20 rounded-lg transition-colors text-sm font-medium"
+             data-next="{{ url_for('operadores') }}">
+            Operadores
+          </a>
+          <!-- Added Folgas Administrativas link -->
+          <a href="{{ url_for('folgas_administrativas_page') }}" 
+             class="protected-link px-4 py-2 text-white hover:bg-white/20 rounded-lg transition-colors text-sm font-medium"
+             data-next="{{ url_for('folgas_administrativas_page') }}">
+            Folgas Administrativas
+          </a>
+          <a href="{{ url_for('usuarios_page') }}" 
+             class="protected-link px-4 py-2 text-white hover:bg-white/20 rounded-lg transition-colors text-sm font-medium"
+             data-next="{{ url_for('usuarios_page') }}">
+            Usuários
+          </a>
+          <a href="{{ url_for('logs') }}" 
+             class="protected-link px-4 py-2 text-white hover:bg-white/20 rounded-lg transition-colors text-sm font-medium"
+             data-next="{{ url_for('logs') }}">
+            Logs
+          </a>
+          
+          {% if session.get('auth_ok') %}
+            <span class="ml-2 px-3 py-1 bg-white/20 text-white text-xs font-medium rounded-full">
+              {{ session.get('usuario_nome', 'Usuário') }}
+            </span>
+            <a href="{{ url_for('logout') }}" 
+               class="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors text-sm font-medium">
+              Sair
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="mb-6 bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg">
+          <div class="flex items-center gap-2">
+            <span class="text-amber-600 text-xl">⚠️</span>
+            <p class="text-amber-800 font-medium">{{ messages|join(' ') }}</p>
+          </div>
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <div id="authModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 transform transition-all">
+      <form method="POST" action="{{ url_for('do_auth') }}">
+        <input type="hidden" name="next" id="authNext" value="{{ url_for('index') }}">
+        
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-12 h-12 bg-primary-100 rounded-xl flex items-center justify-center text-2xl">
+            🔐
+          </div>
+          <div>
+            <h3 class="text-xl font-bold text-gray-900">Autenticação</h3>
+            <p class="text-sm text-gray-500">Acesso restrito</p>
+          </div>
+        </div>
+        
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-gray-700 mb-2">Usuário</label>
+          <input type="text" 
+                 name="username" 
+                 id="authUsername"
+                 class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all" 
+                 required>
+        </div>
+        
+        <div class="mb-6">
+          <label class="block text-sm font-medium text-gray-700 mb-2">Senha</label>
+          <input type="password" 
+                 name="password" 
+                 id="authPassword"
+                 class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all" 
+                 required>
+          <p class="mt-2 text-xs text-gray-500">Informe suas credenciais para continuar</p>
+        </div>
+        
+        <div class="flex gap-3">
+          <button type="submit" 
+                  class="flex-1 bg-primary-500 hover:bg-primary-600 text-white font-medium py-3 rounded-lg transition-colors">
+            Entrar
+          </button>
+          <button type="button" 
+                  onclick="document.getElementById('authModal').classList.add('hidden')"
+                  class="px-6 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-3 rounded-lg transition-colors">
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const AUTHED = {{ 'true' if session.get('auth_ok') else 'false' }};
+    
+    function showModal() {
+      document.getElementById('authModal').classList.remove('hidden');
+    }
+    
+    document.querySelectorAll('.protected-link').forEach(a => {
+      a.addEventListener('click', (ev) => {
+        if (AUTHED) return;
+        ev.preventDefault();
+        const next = a.dataset.next || a.getAttribute('href');
+        document.getElementById('authNext').value = next;
+        showModal();
+      });
+    });
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

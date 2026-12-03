@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="max-w-2xl mx-auto">
+  <div class="bg-white rounded-2xl shadow-sm p-6">
+    <div class="flex items-center gap-3 mb-6">
+      <div class="w-12 h-12 bg-primary-100 rounded-xl flex items-center justify-center text-2xl">✏️</div>
+      <div>
+        <h2 class="text-2xl font-bold text-gray-900">Editar Operador</h2>
+        <p class="text-sm text-gray-500">{{ op.nome }}</p>
+      </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('editar_operador', operador_id=op.id) }}">
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-gray-700 mb-2">Nome</label>
+          <input name="nome" value="{{ op.nome }}" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500" required>
+        </div>
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-gray-700 mb-2">Departamento</label>
+          <select name="departamento" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500" required>
+            <option value="administrativo" {% if op.departamento=='administrativo' %}selected{% endif %}>Administrativo</option>
+            <option value="suporte" {% if op.departamento=='suporte' %}selected{% endif %}>Suporte</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" value="1" id="chkFixoEdit" name="fixo_domingo" {% if op.fixo_domingo %}checked{% endif %}
+                 class="w-4 h-4 text-primary-500 border-gray-300 rounded focus:ring-primary-500">
+          <span class="text-sm font-medium text-gray-900">Fixo aos domingos</span>
+        </label>
+        <div id="turnoEditBox" class="mt-3 {% if not op.fixo_domingo %}hidden{% endif %}">
+          <label class="block text-xs font-medium text-gray-700 mb-1">Turno do Domingo</label>
+          <select name="domingo_turno" id="turnoEdit"
+                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500">
+            <option value="">Selecione o turno...</option>
+            <option value="manha" {% if op.domingo_turno=='manha' %}selected{% endif %}>Manhã (08:00–14:00)</option>
+            <option value="intermediario" {% if op.domingo_turno=='intermediario' %}selected{% endif %}>Intermediário (10:00–16:00)</option>
+            <option value="intermediario2" {% if op.domingo_turno=='intermediario2' %}selected{% endif %}>Intermediário 2 (14:00–20:00)</option>
+            <option value="noite" {% if op.domingo_turno=='noite' %}selected{% endif %}>Noite (16:00–22:00)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-lg">
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" value="1" name="fora_escala"
+                 class="w-4 h-4 text-amber-600 border-gray-300 rounded focus:ring-amber-500"
+                 {% if op.fora_escala %}checked{% endif %}>
+          <span class="text-sm font-medium text-gray-900">Fora da escala (não pode receber TRABALHO)</span>
+        </label>
+      </div>
+
+      <div class="flex gap-3">
+        <button type="submit" class="flex-1 bg-primary-500 hover:bg-primary-600 text-white font-medium py-3 rounded-lg transition-colors">
+          Salvar Alterações
+        </button>
+        <a href="{{ url_for('operadores') }}" class="px-6 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-3 rounded-lg transition-colors inline-flex items-center justify-center">
+          Cancelar
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const chk = document.getElementById('chkFixoEdit');
+  const box = document.getElementById('turnoEditBox');
+  if (chk) {
+    chk.addEventListener('change', () => {
+      box.classList.toggle('hidden', !chk.checked);
+      if (!chk.checked) {
+        const sel = document.getElementById('turnoEdit');
+        if (sel) sel.value = '';
+      }
+    });
+  }
+</script>
+{% endblock %}

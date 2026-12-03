@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="bg-white rounded-2xl shadow-sm p-6">
+  <div class="flex items-center gap-3 mb-6">
+    <div class="w-12 h-12 bg-primary-100 rounded-xl flex items-center justify-center text-2xl">
+      📋
+    </div>
+    <div>
+      <h2 class="text-2xl font-bold text-gray-900">Logs de Auditoria</h2>
+      <p class="text-sm text-gray-500">Histórico de ações no sistema</p>
+    </div>
+  </div>
+
+  {% if rows %}
+    <div class="overflow-x-auto">
+      <table class="w-full">
+        <thead class="bg-gray-50 border-b-2 border-gray-200">
+          <tr>
+            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">ID</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Data/Hora</th>
+            <!-- Changed IP column to Usuário -->
+            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Usuário</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Ação</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Detalhes</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+          {% for r in rows %}
+            <tr class="hover:bg-gray-50 transition-colors">
+              <td class="px-4 py-3 text-sm font-medium text-gray-900">{{ r.id }}</td>
+              <td class="px-4 py-3 text-sm text-gray-700">{{ r.ts }}</td>
+              <!-- Display username instead of IP -->
+              <td class="px-4 py-3 text-sm text-gray-600 font-medium">{{ r.usuario or '—' }}</td>
+              <td class="px-4 py-3">
+                <span class="px-2 py-1 bg-primary-100 text-primary-700 text-xs font-medium rounded-full">
+                  {{ r.action }}
+                </span>
+              </td>
+              <td class="px-4 py-3">
+                <code class="text-xs text-gray-600 bg-gray-100 px-2 py-1 rounded">{{ r.details }}</code>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="text-center py-12">
+      <div class="text-6xl mb-4">📝</div>
+      <p class="text-gray-500 text-lg">Nenhum log registrado</p>
+      <p class="text-gray-400 text-sm mt-2">As ações do sistema aparecerão aqui</p>
+    </div>
+  {% endif %}
+</div>
+
+{% endblock %}
